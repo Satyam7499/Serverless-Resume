@@ -1,0 +1,84 @@
+{
+  "personal": {
+    "name": "Nitin Ray",
+    "headline": "Aspiring AI/ML Engineer | B.Sc. Computer Science student",
+    "summary": "Third-year B.Sc. Computer Science student at VIVA College (University of Mumbai) with internship experience in AI/ML, NLP and RAG pipelines, plus full-stack and Python projects. Goal: AI engineer, later agentic AI / agent architect.",
+    "location": "India",
+    "email": "your.email@example.com",
+    "github": "https://github.com/your-username",
+    "linkedin": "https://www.linkedin.com/in/your-profile"
+  },
+  "experience": [
+    {
+      "company": "Elyx Digital Pvt Ltd",
+      "title": "AI/ML Intern",
+      "type": "Internship",
+      "period": null,
+      "highlights": [
+        "Built a RAG application using Flask, FAISS and the Groq API",
+        "Developed a Sarvam AI voicebot with command-line and web versions",
+        "Created hokovo-doc-parser: PDF invoice parsing with accuracy logging to SharePoint",
+        "Worked on NLP projects and a 10-module Prompt Engineering curriculum (Groq API with LLaMA)"
+      ]
+    },
+    {
+      "company": "Ergosphere Solutions",
+      "title": "Software Developer (internship assignment)",
+      "type": "Internship assignment",
+      "period": null,
+      "highlights": [
+        "Built the Book Intelligence Platform using Django, ChromaDB and the Groq API"
+      ]
+    },
+    {
+      "company": "edQuest",
+      "title": "Web Development Intern",
+      "type": "Internship",
+      "period": null,
+      "highlights": [
+        "Delivered a portfolio site, calculator and to-do list app in HTML, CSS and JavaScript",
+        "Deployed all projects on GitHub Pages"
+      ]
+    },
+    {
+      "company": "Python Developer internship",
+      "title": "Python Developer (internship assignment)",
+      "type": "Internship assignment",
+      "period": null,
+      "highlights": [
+        "Built a trading bot for the Binance Futures Testnet in Python"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "institution": "VIVA College, Virar",
+      "university": "University of Mumbai",
+      "degree": "B.Sc. in Computer Science",
+      "status": "Pursuing, third year (T.Y.B.Sc. CS)",
+      "cgpa": 8.15,
+      "highlights": [
+        "Semester 3 SGPA: 8.72",
+        "Subjects include Wireless Sensor Networks, Cyber/Information Security and Artificial Intelligence",
+        "Ethical hacking practicals on Kali Linux (DVWA XSS, WHOIS, DNS records)"
+      ]
+    }
+  ],
+  "skills": [
+    {"category": "Languages", "items": ["Python", "JavaScript", "HTML", "CSS"]},
+    {"category": "Web and backend", "items": ["Flask", "Django", "Node.js / Express", "React (Vite)", "SQLite", "JWT authentication"]},
+    {"category": "AI and ML", "items": ["RAG", "NLP", "FAISS", "ChromaDB", "sentence-transformers", "Groq API", "LLaMA", "Anthropic API", "Prompt engineering"]},
+    {"category": "Computer vision", "items": ["OpenCV", "MediaPipe"]},
+    {"category": "Security", "items": ["AES-256 encryption (PyCryptodome)", "bcrypt", "Ethical hacking basics (Kali Linux, DVWA)"]},
+    {"category": "Tools", "items": ["Git and GitHub Pages", "PyMuPDF", "SharePoint Excel"]}
+  ],
+  "projects": [
+    {"name": "EduMetrics", "description": "Full-stack e-learning platform with quiz analytics.", "tech": ["React", "Vite", "Node.js", "Express"]},
+    {"name": "Phishing Email Detection", "description": "NLP/ML project comparing four models, with an optional Flask interface.", "tech": ["Python", "NLP", "scikit-learn", "Flask"]},
+    {"name": "Secure File Sharing", "description": "Encrypted file sharing application using AES-256.", "tech": ["Flask", "PyCryptodome"]},
+    {"name": "JARVIS Voice Assistant", "description": "JARVIS-style AI voice assistant.", "tech": ["Python", "Anthropic API", "pyttsx3"]},
+    {"name": "Hand Gesture Mouse", "description": "Mouse controller driven by hand gestures.", "tech": ["MediaPipe", "OpenCV"]},
+    {"name": "Smart India Hackathon 2026: Team PRISM", "description": "AI-based landslide early warning system for Northeast India.", "tech": ["AI/ML", "GIS", "ESP32"]},
+    {"name": "Local Service Finder", "description": "App that finds nearby local services.", "tech": ["Places API"]}
+  ]
+}

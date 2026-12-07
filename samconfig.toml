@@ -1,0 +1,11 @@
+version = 0.1
+
+[default.global.parameters]
+stack_name = "resume-api"
+
+[default.deploy.parameters]
+resolve_s3 = true
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = false
+# Override per deployment, e.g.:
+# parameter_overrides = "ResumeId=nitin-ray ThrottleRate=10 ThrottleBurst=20 DailyQuota=1000 CorsAllowedOrigin=https://yourname.github.io"

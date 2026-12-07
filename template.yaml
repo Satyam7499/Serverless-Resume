@@ -1,0 +1,186 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >-
+  Serverless Resume API: API Gateway (API key + usage plan) -> Lambda (Python) -> DynamoDB.
+  A custom-resource Lambda seeds the table from src/data/resume.json at deploy time.
+
+Parameters:
+  ResumeId:
+    Type: String
+    Default: nitin-ray
+    AllowedPattern: '^[a-z0-9-]{1,40}$'
+    Description: Identifier used in the DynamoDB partition key (RESUME#<id>).
+  ThrottleRate:
+    Type: Number
+    Default: 10
+    Description: Usage plan steady-state requests per second.
+  ThrottleBurst:
+    Type: Number
+    Default: 20
+    Description: Usage plan burst capacity.
+  DailyQuota:
+    Type: Number
+    Default: 1000
+    Description: Maximum requests per day per API key.
+  CorsAllowedOrigin:
+    Type: String
+    Default: '*'
+    Description: Origin allowed to call the API from a browser (use your site URL in production).
+  LogRetentionDays:
+    Type: Number
+    Default: 14
+    AllowedValues: [7, 14, 30, 90]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    MemorySize: 128
+    Timeout: 10
+    Tracing: Active
+
+Resources:
+  # ------------------------------------------------------------------ storage
+  ResumeTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST                 # no capacity planning, free when idle
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}    # partition key: RESUME#<id>
+        - {AttributeName: sk, AttributeType: S}    # sort key: <SECTION>#<index>#<slug>
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: true}
+      SSESpecification: {SSEEnabled: true}
+
+  # ------------------------------------------------------------------ API Gateway
+  ResumeApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      TracingEnabled: true
+      Auth:
+        ApiKeyRequired: true                       # every GET needs the x-api-key header
+        AddApiKeyRequiredToCorsPreflight: false    # browsers send CORS preflight (OPTIONS) without the key
+      Cors:
+        AllowOrigin: !Sub "'${CorsAllowedOrigin}'"
+        AllowHeaders: "'Content-Type,x-api-key'"
+        AllowMethods: "'GET,OPTIONS'"
+      MethodSettings:                              # stage-wide safety net, independent of the usage plan
+        - HttpMethod: '*'
+          ResourcePath: '/*'
+          ThrottlingRateLimit: 50
+          ThrottlingBurstLimit: 100
+          MetricsEnabled: true
+
+  ResumeApiKey:
+    Type: AWS::ApiGateway::ApiKey
+    DependsOn: ResumeApiprodStage
+    Properties:
+      Name: !Sub '${AWS::StackName}-key'
+      Enabled: true
+
+  ResumeUsagePlan:
+    Type: AWS::ApiGateway::UsagePlan
+    DependsOn: ResumeApiprodStage
+    Properties:
+      UsagePlanName: !Sub '${AWS::StackName}-plan'
+      ApiStages:
+        - {ApiId: !Ref ResumeApi, Stage: prod}
+      Throttle:
+        RateLimit: !Ref ThrottleRate
+        BurstLimit: !Ref ThrottleBurst
+      Quota:
+        Limit: !Ref DailyQuota
+        Period: DAY
+
+  ResumeUsagePlanKey:
+    Type: AWS::ApiGateway::UsagePlanKey
+    Properties:
+      KeyId: !Ref ResumeApiKey
+      KeyType: API_KEY
+      UsagePlanId: !Ref ResumeUsagePlan
+
+  # ------------------------------------------------------------------ API Lambda
+  ResumeFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-api'
+      RetentionInDays: !Ref LogRetentionDays
+
+  ResumeFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: ResumeFunctionLogGroup
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-api'
+      Description: Serves resume sections from DynamoDB
+      CodeUri: src/
+      Handler: resume_api.app.lambda_handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ResumeTable
+          RESUME_ID: !Ref ResumeId
+          DATA_SOURCE: dynamodb
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref ResumeTable}   # read-only: GetItem/Query/Scan on this table
+      Events:
+        GetResume:
+          Type: Api
+          Properties: {RestApiId: !Ref ResumeApi, Path: /resume, Method: get}
+        GetPersonal:
+          Type: Api
+          Properties: {RestApiId: !Ref ResumeApi, Path: /resume/personal, Method: get}
+        GetExperience:
+          Type: Api
+          Properties: {RestApiId: !Ref ResumeApi, Path: /resume/experience, Method: get}
+        GetEducation:
+          Type: Api
+          Properties: {RestApiId: !Ref ResumeApi, Path: /resume/education, Method: get}
+        GetSkills:
+          Type: Api
+          Properties: {RestApiId: !Ref ResumeApi, Path: /resume/skills, Method: get}
+        GetProjects:
+          Type: Api
+          Properties: {RestApiId: !Ref ResumeApi, Path: /resume/projects, Method: get}
+
+  # ------------------------------------------------------------------ data seeding (custom resource)
+  SeederFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-seeder'
+      RetentionInDays: !Ref LogRetentionDays
+
+  SeederFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: SeederFunctionLogGroup
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-seeder'
+      Description: Loads resume.json into DynamoDB during stack create/update
+      CodeUri: src/
+      Handler: seeder.handler.handler
+      Timeout: 60
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: ['dynamodb:Query', 'dynamodb:PutItem', 'dynamodb:DeleteItem', 'dynamodb:BatchWriteItem']
+              Resource: !GetAtt ResumeTable.Arn
+
+  ResumeDataSeed:
+    Type: Custom::ResumeDataSeed
+    Properties:
+      ServiceToken: !GetAtt SeederFunction.Arn
+      TableName: !Ref ResumeTable
+      ResumeId: !Ref ResumeId
+      DataVersion: '1'          # bump (or change resume.json and redeploy) to re-seed
+
+Outputs:
+  ApiBaseUrl:
+    Value: !Sub 'https://${ResumeApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/prod'
+  ApiKeyId:
+    Value: !Ref ResumeApiKey
+  GetApiKeyValueCommand:
+    Value: !Sub 'aws apigateway get-api-key --api-key ${ResumeApiKey} --include-value --query value --output text'
+  TableName:
+    Value: !Ref ResumeTable
